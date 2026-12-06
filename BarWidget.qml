@@ -13,7 +13,7 @@ Panel {
     implicitWidth: button.implicitWidth
     implicitHeight: button.implicitHeight
 
-    readonly property color foreground: bar ? bar.foreground : Color.foreground
+    readonly property color foreground: bar ? bar.foreground : Commons.Color.foreground
     readonly property color dim: Qt.darker(foreground, 1.55)
     readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
     readonly property string helper: decodeURIComponent(Qt.resolvedUrl("control.py").toString().replace(/^file:\/\//, ""))
@@ -127,7 +127,7 @@ Panel {
         bar: root.bar
         tooltipText: root.recentError ? strings.t("bar.alert") : "PipeWire Control"
         iconComponent: Component {
-            AudioIcon { color: root.recentError ? Color.urgent : root.barForeground; size: Style.space(16) }
+            AudioIcon { color: root.recentError ? Commons.Color.urgent : root.barForeground; size: Style.space(16) }
         }
         onPressed: function(b) { if (b === Qt.MiddleButton) root.refresh(); else if (b === Qt.LeftButton) root.toggle() }
     }
@@ -170,7 +170,7 @@ Panel {
                     Rectangle {
                         width: parent.width
                         implicitHeight: hardwareColumn.implicitHeight + Style.space(24)
-                        color: Style.selectedFillFor(root.foreground, Color.accent)
+                        color: Style.selectedFillFor(root.foreground, Commons.Color.accent)
                         radius: Style.cornerRadius
                         Column {
                             id: hardwareColumn
@@ -197,7 +197,7 @@ Panel {
                                         text: strings.t("graph.health")
                                             .arg(modelData.load === null ? "—" : Commons.I18n.formatNumber(modelData.load, 0) + "%")
                                             .arg(Commons.I18n.formatNumber(modelData.errors))
-                                        color: modelData.errors > 0 ? Color.urgent : root.foreground
+                                        color: modelData.errors > 0 ? Commons.Color.urgent : root.foreground
                                     }
                                 }
                             }
@@ -304,7 +304,7 @@ Panel {
                         width: parent.width
                         visible: root.pending !== ""
                         implicitHeight: confirmColumn.implicitHeight + Style.space(24)
-                        color: Style.selectedFillFor(root.foreground, Color.accent)
+                        color: Style.selectedFillFor(root.foreground, Commons.Color.accent)
                         radius: Style.cornerRadius
                         Column {
                             id: confirmColumn
@@ -325,7 +325,7 @@ Panel {
                             }
                         }
                     }
-                    Label { visible: root.message !== ""; text: root.message; color: root.failed ? Color.urgent : Color.accent; font.pixelSize: Style.font.bodySmall }
+                    Label { visible: root.message !== ""; text: root.message; color: root.failed ? Commons.Color.urgent : Commons.Color.accent; font.pixelSize: Style.font.bodySmall }
                 }
             }
         }
