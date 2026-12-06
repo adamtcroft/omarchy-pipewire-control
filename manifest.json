@@ -2,14 +2,14 @@
   "schemaVersion": 1,
   "id": "io.github.adamtcroft.pipewire-control",
   "name": "PipeWire Control",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "author": "adamtcroft",
   "description": "PipeWire audio clock controls and hardware status.  Set defaults and temporary overrides for working in your favorite DAW.",
-  "kinds": ["bar-widget"],
-  "entryPoints": {"barWidget": "BarWidget.qml"},
+  "kinds": ["bar-widget", "service"],
+  "entryPoints": {"barWidget": "BarWidget.qml", "service": "Service.qml"},
   "barWidget": {
     "displayName": "PipeWire Control",
-    "description": "Open sample rate, buffer and hardware information",
+    "description": "Open audio clock controls, DSP load and dropout status",
     "category": "System",
     "allowMultiple": false
   }

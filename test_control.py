@@ -137,6 +137,12 @@ class Tests(unittest.TestCase):
 
     @patch('control.run')
     @patch('control.metadata', return_value={'clock.force-rate': '48000', 'clock.force-quantum': '256'})
+    def test_apply_accepts_32_samples(self, metadata, run):
+        control.apply(48000, 32)
+        run.assert_called_with(['pw-metadata', '-n', 'settings', '0', 'clock.force-quantum', '32'])
+
+    @patch('control.run')
+    @patch('control.metadata', return_value={'clock.force-rate': '48000', 'clock.force-quantum': '256'})
     def test_apply_and_reset_leave_defaults_file_unchanged(self, metadata, run):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'default.conf'

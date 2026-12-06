@@ -8,7 +8,7 @@ PipeWire Control is built for professional audio engineers using software such a
 
 ## Install
 
-Requires Omarchy's Quickshell plugin host, Python 3, `pw-metadata`, and `pw-top`.
+Requires Omarchy's Quickshell plugin host, Python 3, the PipeWire tools `pw-metadata`, `pw-top`, and `pw-dump`, and GNU coreutils (`stdbuf`).
 
 ```bash
 omarchy plugin add https://github.com/adamtcroft/omarchy-pipewire-control --enable
@@ -18,7 +18,7 @@ Click the equalizer icon in the bar to open the panel.
 
 ## Controls
 
-- **Temporary audio settings** choose a sample rate and block size for the current session.
+- **Temporary audio settings** choose a sample rate and block size for the current session, including 32 through 2048 samples.
 - **Apply now** sets those temporary overrides. Stop recording before confirming; changes affect all system audio.
 - **Reset to auto** clears temporary overrides.
 - **Default audio settings** have their own sample-rate and block-size selectors.
@@ -26,9 +26,11 @@ Click the equalizer icon in the bar to open the panel.
 
 Selecting a value does not apply or save it until you confirm the corresponding action. **Auto** defers to PipeWire's other settings. Saving Auto for both values removes the plugin's defaults file. Applications can request a different buffer size when no temporary override is active.
 
-The status card shows a USB device's active rate and advertised valid bit depth, plus running graph driver buffer sizes. Bit depth is read-only. With multiple USB devices, the first active device is shown; graph buffer sizes may belong to other devices. Non-USB hardware details are not available in the card. For the full device and graph report, run `python3 control.py status` from the plugin directory.
+The panel shows each running audio driver with its current graph rate, block size, DSP load, and xrun/error count. DSP load measures how much of the audio processing deadline the graph uses. An xrun is a missed audio deadline. PipeWire reports xruns and other errors in one counter. The separate USB line shows advertised bit depth when available. For the full device and graph report, run `python3 control.py status` from the plugin directory.
 
-Refresh status with the refresh button or middle-click the bar icon. The open panel refreshes every five seconds. Escape cancels a confirmation or closes the panel; Tab and Enter/Space navigate controls.
+The bar stays icon-only. A new audio error changes the icon to the theme's alert color for 15 seconds. The widget watches the local PipeWire graph about once a second while enabled, including with the panel closed. Disable the widget to stop monitoring. Refresh clock settings and USB information with the refresh button or middle-click the icon. The open panel refreshes those details every five seconds. Escape cancels a confirmation or closes the panel. Tab and Enter/Space navigate controls.
+
+The widget logs new errors with a UTC timestamp, the driver name, rate, buffer size, and count in `${XDG_STATE_HOME:-~/.local/state}/pipewire-control/xruns.jsonl`. The log rotates at 256 KiB and keeps one previous file. Monitoring starts with the first counter it sees for each driver and records increases from that point.
 
 ## Remove
 
@@ -62,7 +64,7 @@ bash install.sh
 
 The development installer symlinks the checkout into the user plugin directory, backs up `shell.json`, and enables the widget. Keep the checkout in place while installed. Use `bash uninstall.sh` to remove that symlink; the source and audio settings are preserved.
 
-If the shell retains old QML after an update, run `omarchy restart shell`. This restarts the desktop shell, not PipeWire.
+If the shell keeps showing the previous version after an update, unlock the desktop and run `omarchy restart shell`. The shell restart leaves PipeWire running.
 
 Tests use mocks and temporary files and do not change system audio. The UI uses Omarchy's native theme and popup components; no separate dialog toolkit is needed.
 

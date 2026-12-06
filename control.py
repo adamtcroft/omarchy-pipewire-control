@@ -9,7 +9,7 @@ import sys
 import tempfile
 
 RATES = (0, 44100, 48000, 88200, 96000)
-BUFFERS = (0, 64, 128, 256, 512, 1024, 2048)
+BUFFERS = (0, 32, 64, 128, 256, 512, 1024, 2048)
 MARKER = '# Owned by io.github.adamtcroft.pipewire-control\n'
 
 

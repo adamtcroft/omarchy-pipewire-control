@@ -1,0 +1,8 @@
+{
+  "bar.alert": "PipeWire Control · Recent audio error",
+  "graph.idle": "Audio graph idle",
+  "graph.unavailable": "Live audio status unavailable",
+  "graph.timing": "%1 kHz · %2 samples",
+  "graph.health": "DSP load %1 · Xruns / errors %2",
+  "graph.usb": "USB hardware · %1 · %2"
+}
