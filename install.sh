@@ -3,7 +3,7 @@ set -euo pipefail
 src=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 config=${XDG_CONFIG_HOME:-$HOME/.config}
 target="$config/omarchy/plugins/io.github.adamtcroft.pipewire-control"
-for cmd in python3 pw-metadata pw-top omarchy; do command -v "$cmd" >/dev/null || { echo "Missing dependency: $cmd" >&2; exit 1; }; done
+for cmd in python3 pw-metadata pw-top pw-dump stdbuf omarchy; do command -v "$cmd" >/dev/null || { echo "Missing dependency: $cmd" >&2; exit 1; }; done
 omarchy plugin validate "$src"
 mkdir -p "$(dirname "$target")"
 if [[ -e "$target" || -L "$target" ]]; then

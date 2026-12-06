@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 Panel {
@@ -12,11 +13,15 @@ Panel {
     implicitWidth: button.implicitWidth
     implicitHeight: button.implicitHeight
 
-    readonly property color foreground: bar ? bar.foreground : Color.foreground
+    readonly property color foreground: bar ? bar.foreground : Commons.Color.foreground
     readonly property color dim: Qt.darker(foreground, 1.55)
     readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
     readonly property string helper: decodeURIComponent(Qt.resolvedUrl("control.py").toString().replace(/^file:\/\//, ""))
     property var info: ({settings: {}, devices: [], graph: [], saved: {}})
+    readonly property var monitor: bar?.shell?.serviceFor(moduleName)
+    readonly property var audioGraphs: monitor ? monitor.audioGraphs : []
+    readonly property bool monitorReady: !!monitor && monitor.ready
+    readonly property bool recentError: !!monitor && monitor.recentError
     property int chosenRate: 0
     property int chosenBuffer: 0
     property int defaultRate: 0
@@ -32,8 +37,10 @@ Panel {
     readonly property bool busy: action.running
     readonly property bool hasSavedDefaults: info.saved && Object.keys(info.saved).length > 0
     readonly property var device: info.devices.find(function(d) { return d.rates.length > 0 }) || (info.devices.length ? info.devices[0] : null)
-    readonly property string activeRate: device && device.rates.length ? device.rates.map(function(r) { return (Number(r) / 1000) + " kHz" }).join(" / ") : "Idle"
     readonly property string validBits: device && device.bits.length ? device.bits.join(" / ") + "-bit" : "Unknown"
+    readonly property var bufferChoices: [0, 32, 64, 128, 256, 512, 1024, 2048]
+
+    Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
 
     function refresh() { if (!status.running) status.running = true }
     function settingValue(value) {
@@ -111,15 +118,16 @@ Panel {
         }
     }
     Timer { interval: 5000; running: root.opened; repeat: true; onTriggered: root.refresh() }
+
     Component.onCompleted: refresh()
 
     BarIconButton {
         id: button
         anchors.fill: parent
         bar: root.bar
-        tooltipText: "PipeWire Control"
+        tooltipText: root.recentError ? strings.t("bar.alert") : "PipeWire Control"
         iconComponent: Component {
-            AudioIcon { color: root.barForeground; size: Style.space(16) }
+            AudioIcon { color: root.recentError ? Commons.Color.urgent : root.barForeground; size: Style.space(16) }
         }
         onPressed: function(b) { if (b === Qt.MiddleButton) root.refresh(); else if (b === Qt.LeftButton) root.toggle() }
     }
@@ -162,7 +170,7 @@ Panel {
                     Rectangle {
                         width: parent.width
                         implicitHeight: hardwareColumn.implicitHeight + Style.space(24)
-                        color: Style.selectedFillFor(root.foreground, Color.accent)
+                        color: Style.selectedFillFor(root.foreground, Commons.Color.accent)
                         radius: Style.cornerRadius
                         Column {
                             id: hardwareColumn
@@ -170,29 +178,33 @@ Panel {
                             width: parent.width - Style.space(24)
                             spacing: Style.space(8)
                             Label {
-                                text: root.device ? root.device.device.split(" at ")[0] : "USB audio hardware"
-                                font.bold: true
-                                elide: Text.ElideRight
-                                wrapMode: Text.NoWrap
+                                visible: root.audioGraphs.length === 0
+                                text: strings.t(root.monitorReady ? "graph.idle" : "graph.unavailable")
                             }
-                            Row {
-                                width: parent.width
-                                spacing: Style.space(16)
+                            Repeater {
+                                model: root.audioGraphs
                                 Column {
-                                    width: (parent.width - Style.space(32)) / 3
-                                    Label { text: root.activeRate; color: Color.accent; font.pixelSize: Style.font.title }
-                                    Label { text: "LIVE RATE"; font.pixelSize: Style.font.caption; color: root.dim }
+                                    required property var modelData
+                                    width: hardwareColumn.width
+                                    spacing: Style.space(4)
+                                    Label {
+                                        text: strings.t("graph.timing")
+                                            .arg(Commons.I18n.formatNumber(modelData.rate / 1000))
+                                            .arg(Commons.I18n.formatNumber(modelData.quantum))
+                                            .arg(modelData.name)
+                                    }
+                                    Label {
+                                        text: strings.t("graph.health")
+                                            .arg(modelData.load === null ? "—" : Commons.I18n.formatNumber(modelData.load, 0) + "%")
+                                            .arg(Commons.I18n.formatNumber(modelData.errors))
+                                        color: modelData.errors > 0 ? Commons.Color.urgent : root.foreground
+                                    }
                                 }
-                                Column {
-                                    width: (parent.width - Style.space(32)) / 3
-                                    Label { text: root.info.graph.length ? root.info.graph.map(function(g) { return String(g.quantum) }).filter(function(q, i, a) { return a.indexOf(q) === i }).join(" / ") : "—"; font.pixelSize: Style.font.title }
-                                    Label { text: "SAMPLES"; font.pixelSize: Style.font.caption; color: root.dim }
-                                }
-                                Column {
-                                    width: (parent.width - Style.space(32)) / 3
-                                    Label { text: root.validBits; font.pixelSize: Style.font.title }
-                                    Label { text: "HARDWARE"; font.pixelSize: Style.font.caption; color: root.dim }
-                                }
+                            }
+                            Label {
+                                visible: root.device !== null
+                                text: root.device ? strings.t("graph.usb").arg(root.device.device.split(" at ")[0]).arg(root.validBits) : ""
+                                font.pixelSize: Style.font.bodySmall
                             }
                         }
                     }
@@ -219,7 +231,7 @@ Panel {
                         Flow {
                             width: parent.width; spacing: Style.space(4)
                             Repeater {
-                                model: [0, 64, 128, 256, 512, 1024, 2048]
+                                model: root.bufferChoices
                                 Button {
                                     required property int modelData
                                     text: modelData ? String(modelData) : "Auto"
@@ -270,7 +282,7 @@ Panel {
                         Flow {
                             width: parent.width; spacing: Style.space(4)
                             Repeater {
-                                model: [0, 64, 128, 256, 512, 1024, 2048]
+                                model: root.bufferChoices
                                 Button {
                                     required property int modelData
                                     text: modelData ? String(modelData) : "Auto"
@@ -292,7 +304,7 @@ Panel {
                         width: parent.width
                         visible: root.pending !== ""
                         implicitHeight: confirmColumn.implicitHeight + Style.space(24)
-                        color: Style.selectedFillFor(root.foreground, Color.accent)
+                        color: Style.selectedFillFor(root.foreground, Commons.Color.accent)
                         radius: Style.cornerRadius
                         Column {
                             id: confirmColumn
@@ -313,7 +325,7 @@ Panel {
                             }
                         }
                     }
-                    Label { visible: root.message !== ""; text: root.message; color: root.failed ? Color.urgent : Color.accent; font.pixelSize: Style.font.bodySmall }
+                    Label { visible: root.message !== ""; text: root.message; color: root.failed ? Commons.Color.urgent : Commons.Color.accent; font.pixelSize: Style.font.bodySmall }
                 }
             }
         }
