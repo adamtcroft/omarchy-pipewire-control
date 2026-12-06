@@ -187,11 +187,11 @@ Panel {
                                     required property var modelData
                                     width: hardwareColumn.width
                                     spacing: Style.space(4)
-                                    Label { text: modelData.name; font.bold: true }
                                     Label {
                                         text: strings.t("graph.timing")
                                             .arg(Commons.I18n.formatNumber(modelData.rate / 1000))
                                             .arg(Commons.I18n.formatNumber(modelData.quantum))
+                                            .arg(modelData.name)
                                     }
                                     Label {
                                         text: strings.t("graph.health")
